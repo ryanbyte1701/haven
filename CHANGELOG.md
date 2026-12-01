@@ -10,7 +10,7 @@ Add new entries at the top, under a `## YYYY-MM-DD` heading.
 
 ## 2026-11-30
 
-### Both editions
+### Haven NUT
 - **Haven NUT**: Haven's UPS monitoring on its own, built from this repository by tools/nut/build.py into
   ryanbyte1701/haven-nut (Docker image ghcr.io/ryanbyte1701/haven-nut) and ryanbyte1701/haven-nut-hacs (Home
   Assistant, integration "haven_nut", installable next to Haven for Home Assistant). Only the NUT client, the UPS
