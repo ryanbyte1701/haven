@@ -22,7 +22,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
-from .const import DATA_FOLDER, DOMAIN, PANEL_ELEMENT, PANEL_FILES_URL, PANEL_ICON, PANEL_URL_PATH, STATIC_URL, TITLE
+from .const import DATA_FOLDER, DOMAIN, PANEL_ELEMENT, PANEL_FILES_URL, PANEL_ICON, PANEL_URL_PATH, PRODUCT, STATIC_URL, TITLE
 
 _LOGGER = logging.getLogger(__name__)
 HERE = Path(__file__).parent
@@ -38,7 +38,7 @@ def _write_base_config(folder: Path, hass: HomeAssistant) -> Path:
     path = folder / "base_config.yaml"
     path.write_text(
         "# Written by the Haven integration at every start: don't edit (use Haven → Settings instead).\n"
-        "hass:\n  enabled: true\n"
+        + ("nut:\n  enabled: true\n" if PRODUCT == "nut" else "hass:\n  enabled: true\n") +   # Haven NUT: UPSes only
         "history:\n  enabled: true\n  backend: sqlite\n  sample_seconds: 60\n  retention_days: 365\n"
         "  metrics_enabled: false\n"
         f"time:\n  enabled: false\n  timezone: {tz!r}\n  time_format: {'12h' if us else '24h'}\n"
@@ -56,7 +56,8 @@ def _prepare_environment(folder: Path, base_config: Path) -> None:
 
 def _import_core():
     main = importlib.import_module(f"{CORE}.main")
-    importlib.import_module(f"{CORE}.adapters.hass_local")
+    if PRODUCT != "nut":                        # Haven NUT doesn't ship Home Assistant's device list
+        importlib.import_module(f"{CORE}.adapters.hass_local")
     return main
 
 
@@ -77,7 +78,7 @@ class HavenRuntime:
         if f"{CORE}.main" not in __import__("sys").modules:
             _LOGGER.info("Loading Haven %s (settings and history in %s)", self.version, folder)
         self.main = await hass.async_add_import_executor_job(_import_core)
-        hass_local = importlib.import_module(f"{CORE}.adapters.hass_local")
+        hass_local = importlib.import_module(f"{CORE}.adapters.hass_local") if PRODUCT != "nut" else None
         auth = importlib.import_module(f"{CORE}.auth")
         edition = importlib.import_module(f"{CORE}.edition")
         if not edition.HACS:
@@ -85,7 +86,8 @@ class HavenRuntime:
         from .auth_bridge import HassAuthStore
         from .bridge import AsgiBridge
 
-        hass_local.set_hass(hass)
+        if hass_local is not None:
+            hass_local.set_hass(hass)
         store = HassAuthStore(hass)
         auth.store = store
         self.bridge = AsgiBridge(self.main.app, blocked=edition.path_blocked, ws_token=store.ws_ticket,

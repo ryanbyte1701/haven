@@ -278,6 +278,17 @@
   }
   // pages hidden from the menu, and the page Haven opens on
   let startApplied = false;
+  // Haven NUT: the Power page is the UPS page, and the name says so
+  function nutLook() {
+    document.documentElement.dataset.product = product;
+    if (product !== "nut") return;
+    TITLES.power = "UPS";
+    if (appTitle === "Haven") appTitle = "Haven NUT";
+    $$('#nav [data-f="power"] .lbl, #more [data-f="power"]').forEach(el => { const t = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (t) t.textContent = "UPS"; else el.textContent = "UPS"; });
+    $$('#nav [data-f="power"] .ind, #more [data-f="power"] [data-icon]').forEach(el => {
+      el.dataset.icon = "battery_charging_full"; const svg = el.querySelector("svg"); if (svg) svg.outerHTML = icon("battery_charging_full"); });
+    hydrateIcons();
+  }
   function applyNavPrefs(initial = false) {
     const cfg = homeCfg(), hidden = new Set(cfg.hidden_pages || []);
     $$("#nav [data-f], #more [data-f]").forEach(b => { if (!["all", "settings"].includes(b.dataset.f)) b.hidden = hidden.has(b.dataset.f); });
@@ -285,7 +296,7 @@
     $$('#nav [data-f="appliances"], #more [data-f="appliances"]').forEach(b => { b.hidden = b.hidden || edition !== "hacs"; });
     if (initial && !startApplied) {
       startApplied = true;
-      if (cfg.start && cfg.start !== view && !hidden.has(cfg.start)) go(cfg.start);
+      if (cfg.start && cfg.start !== view && !hidden.has(cfg.start) && product !== "nut") go(cfg.start);
     }
   }
   function homeTiles(list) {

@@ -1541,3 +1541,13 @@ body.editing .bub-ic { pointer-events: none; }
   .appear-wrap > .appear-prev { order: 2; position: sticky; top: 96px; max-height: calc(100vh - 120px); overflow: auto; }
 }
 @media (max-width: 1239px) { .prev-grid { max-height: 400px; -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); } }
+
+/* Haven NUT (tools/nut): only the UPS page, Automations and Settings in the menus */
+html[data-product="nut"] #nav [data-f]:not([data-f="power"]):not([data-f="automations"]):not([data-f="settings"]),
+html[data-product="nut"] #more [data-f]:not([data-f="power"]):not([data-f="automations"]):not([data-f="settings"]),
+html[data-product="nut"] .add-view, html[data-product="nut"] #custom-views, html[data-product="nut"] #more-views,
+html[data-product="nut"] #more [data-new-view] { display: none !important; }
+@media (max-width: 839px) {
+  html[data-product="nut"] .rail button[data-f="power"], html[data-product="nut"] .rail button[data-f="automations"] { display: flex !important; }
+  html[data-product="nut"] .more-btn { display: none !important; }
+}

@@ -8,6 +8,16 @@ Each release lists changes under **Both editions**, **Haven OG only** or **Home 
 The haven-hacs release notes are built from this file and only include the first and last of those.
 Add new entries at the top, under a `## YYYY-MM-DD` heading.
 
+## 2026-11-30
+
+### Both editions
+- **Haven NUT**: Haven's UPS monitoring on its own, built from this repository by tools/nut/build.py into
+  ryanbyte1701/haven-nut (Docker image ghcr.io/ryanbyte1701/haven-nut) and ryanbyte1701/haven-nut-hacs (Home
+  Assistant, integration "haven_nut", installable next to Haven for Home Assistant). Only the NUT client, the UPS
+  page, Automations and the settings UPS monitoring needs. tools/nut/fake_upsd.py is a pretend NUT server with two
+  UPSes for trying it.
+- On the Power page of Haven NUT the UPS panels come before the power-use chart.
+
 ## 2026-11-24
 
 ### Both editions

@@ -14,7 +14,7 @@ import pkgutil
 
 from .. import edition
 
-if edition.HACS:      # Home Assistant edition: Home Assistant's devices plus a few non-brand ones (app/edition.py)
+if edition.HACS or edition.NUT:   # HA edition / Haven NUT: only what app/edition.py allows (no brand imports)
     ADAPTERS: dict = {}
 else:
     from .aqara import AqaraAdapter
@@ -54,7 +54,7 @@ for _m in sorted(pkgutil.iter_modules(__path__), key=lambda m: m.name):
         if getattr(_mod, "SETTINGS", None):
             PLUGIN_SETTINGS.append(_mod.SETTINGS)
 
-if not edition.HACS:
+if not edition.HACS and not edition.NUT:
     ADAPTERS["demo"] = DemoAdapter      # keep demo last
 elif edition.adapter_allowed("nut"):     # the built-ins the Home Assistant edition ships (app/edition.py)
     from .nut import NutAdapter

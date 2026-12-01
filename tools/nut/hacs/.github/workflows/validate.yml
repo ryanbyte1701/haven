@@ -1,0 +1,30 @@
+# GENERATED from {{source_repo}} tools/nut/hacs/.github (workflow files are pushed by hand).
+# HACS's repository checks and Home Assistant's hassfest. Daily, by hand, on pushes by people and after a sync.
+name: Validate
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    name: HACS validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  hassfest:
+    name: hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: home-assistant/actions/hassfest@master

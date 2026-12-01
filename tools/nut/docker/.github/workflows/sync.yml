@@ -1,0 +1,84 @@
+# GENERATED from {{source_repo}} tools/nut/docker/.github (workflow files are pushed by hand: the GITHUB_TOKEN
+# this workflow uses is not allowed to change workflows).
+#
+# Every 30 minutes: build this repository from {{source_repo}} (public, no secret needed) with its
+# tools/nut/build.py --target docker. If anything changed, commit it, tag vYYYY.M.D.N, publish a release and
+# build the image. A source commit whose "Build & publish image" check failed is skipped.
+name: Sync from Haven
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.publish.outputs.released }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: out
+      - uses: actions/checkout@v7
+        with:
+          repository: {{source_repo}}
+          ref: main
+          path: src
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Is the source green?
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git -C src rev-parse HEAD)
+          state=$(gh api "repos/{{source_repo}}/commits/$sha/check-runs?check_name=test" \
+                   --jq '[.check_runs[] | .status + ":" + (.conclusion // "")] | first // "none"' || echo "none")
+          echo "test check for $sha: $state"
+          case "$state" in
+            completed:success|none) echo "go=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::notice::Waiting: the source's tests are $state"; echo "go=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: Build
+        if: steps.gate.outputs.go == 'true'
+        run: python src/tools/nut/build.py --source src --target docker --out out
+      - name: Commit, tag and release
+        id: publish
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat VERSION)
+          git add -A
+          if git diff --cached --quiet; then
+            if git ls-remote --exit-code --tags origin "refs/tags/v$v" > /dev/null; then echo "Nothing changed"; exit 0; fi
+            notes="{{name}} $v"
+          else
+            git diff --cached --stat
+            sha=$(git -C ../src rev-parse HEAD)
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "{{name}} $v" -m "Built from https://github.com/{{source_repo}}/commit/$sha"
+            git push origin HEAD:main
+            notes="Built from {{source_repo}}@${sha:0:12}"
+          fi
+          log=$(python ../src/tools/nut/build.py --release-notes || true)
+          if [ -n "$log" ]; then notes="$log"$'\n\n'"$notes"; fi
+          git tag "v$v"
+          git push origin "v$v"
+          gh release create "v$v" --title "{{name}} $v" --notes "$notes"
+          echo "released=true" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: sync
+    if: needs.sync.outputs.released == 'true'
+    uses: ./.github/workflows/docker.yml

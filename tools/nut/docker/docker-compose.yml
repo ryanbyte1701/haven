@@ -1,0 +1,46 @@
+# {{name}}: UPS monitoring for NUT servers (UniFi UPS, APC/CyberPower/Eaton through a NAS or a Raspberry Pi).
+# Works with `docker compose up -d` and with Synology Container Manager (Project > Create > paste this file).
+# Open http://YOUR-NAS:{{http_port}} afterwards, then Settings > UPS / NUT servers > Add UPS.
+
+services:
+  haven-nut:
+    image: {{image}}:latest
+    # To build from this folder instead, comment the line above and uncomment the next one:
+    # build: .
+    container_name: haven-nut
+    restart: unless-stopped
+    # Starts as root for a few milliseconds only: it makes ./config and ./data belong to your user (the owner of
+    # ./data, or HAVEN_UID/HAVEN_GID below), then switches to that user and drops every privilege for good.
+    user: "0:0"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]   # all dropped right after the folders are fixed
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      # LEFT number = port on your NAS; change it if it's taken. {{http_port}}/{{https_port}} so Haven NUT and Haven
+      # (1701/1702) can run on the same NAS.
+      - "{{http_port}}:1701"       # http://NAS-IP:{{http_port}}
+      - "{{https_port}}:1702"       # https://NAS-IP:{{https_port}} (self-signed: accept it once in the browser)
+    environment:
+      TZ: America/Phoenix
+      # Your NAS user (over SSH run  id ; e.g. uid=1024 gid=100 groups=100,101):
+      # HAVEN_UID: "1024"
+      # HAVEN_GID: "100"
+      # HAVEN_GROUPS: "101"
+      # FIRST SIGN-IN: admin / haven-admin, and Haven NUT asks you to choose your own password right away.
+      # To start with your own instead, set these BEFORE the first start:
+      # HAVEN_ADMIN_USER: "admin"
+      # HAVEN_ADMIN_PASSWORD: "use-a-long-unique-password"
+      # Names you open it by besides IP addresses and LAN names (your own domain / reverse proxy):
+      # HAVEN_ALLOWED_HOSTS: "ups.example.com"
+      # Send browsers from http to https:
+      # HAVEN_HTTPS_ONLY: "1"
+      # Your own certificate (files in ./config/tls/):
+      # HAVEN_TLS_CERT: /config/tls/fullchain.pem
+      # HAVEN_TLS_KEY: /config/tls/privkey.pem
+    volumes:
+      - ./config:/config        # settings, accounts, automations
+      - ./data:/data            # history (history.db), sign-in sessions, certificates

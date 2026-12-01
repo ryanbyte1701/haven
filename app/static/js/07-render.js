@@ -256,6 +256,7 @@
     homeDraft.hidden_pages = [...hid]; homeDraft.title = ($("#htitle")?.value || "").trim(); renderSettings();
   });
   function go(v) {
+    if (product === "nut" && !NUT_PAGES.has(v)) v = "power";      // Haven NUT has no other pages
     if (v !== view) { pageQuery = ""; const i = $("#pagesearch-input"); if (i) i.value = ""; }
     view = v; store("filter", v); document.body.classList.remove("quiet");
     if (v === "settings") { settingsSub = null; homeDraft = null; $("#rooms").innerHTML = ""; loadSettings(); }

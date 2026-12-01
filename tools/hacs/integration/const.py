@@ -1,6 +1,7 @@
 """Constants of the Haven integration (HACS edition)."""
 from __future__ import annotations
 
+PRODUCT = "haven"                        # "nut" in Haven NUT for Home Assistant (tools/nut/build.py)
 DOMAIN = "haven"
 TITLE = "Haven"
 

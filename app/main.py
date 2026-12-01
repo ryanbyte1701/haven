@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -23,6 +23,7 @@ from .config import check_data_dir
 from . import security as sec
 from . import auth as accounts
 from . import ha as ha_mod
+from . import edition as _edition
 from .history import History, render_metrics
 from .hub import CLOSE
 from .automations import AutomationEngine
@@ -296,6 +297,8 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 @app.middleware("http")
 async def auth(request: Request, call_next):
     p = request.url.path
+    if _edition.nut_blocked(p):                 # Haven NUT: a feature it doesn't have
+        return JSONResponse({"detail": "not found"}, status_code=404)
     ip = _client_ip(request)
     if not p.startswith(("/data/report", "/ecowitt", "/api/ha/peer/")):   # HA peers: signed, see app/ha.py
         h = request.headers.get("host", "")
@@ -403,6 +406,7 @@ async def ui_config(request: Request):
     t = manager.cfg.get("time") or {}
     from . import edition as edition_mod
     out = {"ui": manager.cfg.get("ui", {}), "auth": True, "edition": "hacs" if edition_mod.HACS else "og",
+           "product": edition_mod.PRODUCT,
            "time_format": t.get("time_format") or "12h",
            "timezone": time_service.status().get("timezone") if time_service else None}
     if is_admin(request):                  # integration status lines are configuration: admins only
@@ -931,7 +935,14 @@ async def index(request: Request):
     splash = ha_mod.splash_response(request)
     if splash is not None:
         return splash
-    resp = FileResponse(STATIC / "index.html")
+    if _edition.NUT:                                     # Haven NUT: the page says so from the first paint
+        html = (STATIC / "index.html").read_text()
+        if 'data-product="nut"' not in html:
+            html = re.sub(r"<html\b([^>]*)>", r'<html\1 data-product="nut">', html, count=1)
+            html = re.sub(r"<title>[^<]*</title>", "<title>Haven NUT</title>", html, count=1)
+        resp = HTMLResponse(html)
+    else:
+        resp = FileResponse(STATIC / "index.html")
     if request.query_params.get("stay") == "1":           # "Stay on this Haven": remember it for this browser session
         resp.set_cookie("haven_stay", "1", httponly=True, samesite="strict")
     return resp

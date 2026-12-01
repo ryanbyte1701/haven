@@ -329,7 +329,9 @@
           <table>${Object.entries(v).sort().map(([k, x]) => `<tr><td>${esc(k)}</td><td>${esc(x)}</td></tr>`).join("")}</table></details>
       </section>`;
     }).join("");
-    $("#rooms").innerHTML = ups.length || plugs.length || powerTrend?.devices?.length ? `<div class="power-wrap">${powerTrendPanel(list)}${panels}${plugPanel(plugs)}</div>`
+    $("#rooms").innerHTML = ups.length || plugs.length || powerTrend?.devices?.length ? `<div class="power-wrap">${product === "nut" ? panels + powerTrendPanel(list) : powerTrendPanel(list) + panels}${plugPanel(plugs)}</div>`
+      : product === "nut" ? `<div class="empty-state">${icon("battery_charging_full")}<h3>No UPS yet</h3><p>Add your NUT server under Settings → UPS / NUT servers: a UniFi UPS (UniFi Network → the UPS → Settings → NUT Server), a Synology or QNAP NAS, a Raspberry Pi running upsd, or any NUT server on port 3493.</p>
+         <button class="tonal-btn" data-goto-setting="nut">${icon("settings")}Add a UPS</button></div>`
       : `<div class="empty-state">${icon("power")}<h3>No UPS or smart plugs yet</h3><p>Add your UniFi UPS under Settings → UPS (NUT), or Tapo plugs under Settings → TP-Link Tapo plugs.</p>
          <button class="tonal-btn" data-goto="settings">${icon("settings")}Open Settings</button></div>`;
   }

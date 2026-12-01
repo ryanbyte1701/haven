@@ -19,6 +19,25 @@ import os
 EDITION = "hacs" if os.getenv("HAVEN_EDITION", "").strip().lower() == "hacs" else "og"
 HACS = EDITION == "hacs"
 
+
+def _product() -> str:
+    """Which product: "haven" (everything) or "nut" (Haven NUT: UPS monitoring only). The NUT builds
+    (tools/nut/build.py: ryanbyte1701/haven-nut and haven-nut-hacs) ship app/product.py, so the choice is part of
+    the files and not of the process environment: Haven for Home Assistant and Haven NUT can run in the same Home
+    Assistant. HAVEN_PRODUCT is only read when there is no product.py (tests, trying the NUT look from source)."""
+    try:
+        from .product import PRODUCT as p          # type: ignore[import-not-found]
+    except ImportError:
+        p = os.getenv("HAVEN_PRODUCT", "")
+    return "nut" if str(p).strip().lower() == "nut" else "haven"
+
+
+PRODUCT = _product()
+NUT = PRODUCT == "nut"
+# Haven NUT loads only the NUT client, and its Settings show only what UPS monitoring needs.
+NUT_ADAPTER_MODULES = frozenset({"nut"})
+NUT_CORE_SECTIONS = {"og": ("time", "history"), "hacs": ("history",)}
+
 # Adapter modules (app/adapters/<name>.py) per edition. The HACS edition is default-deny: only these load
 # (and tools/hacs/manifest.py HACS_ADAPTERS decides which files are shipped at all; keep the two in step).
 # hass_local: Home Assistant's devices. nut, weather, airquality: Haven's own UPS monitoring (NUT protocol client),
@@ -50,13 +69,26 @@ HACS_BLOCKED_PATHS = (
 
 def adapter_allowed(module: str) -> bool:
     """May app/adapters/<module>.py register itself in this edition?"""
+    if NUT:
+        return module in NUT_ADAPTER_MODULES
     if HACS:
         return module in HACS_ADAPTER_MODULES
     return module not in OG_SKIP_ADAPTER_MODULES
 
 
 def trim_settings(schema: list[dict], adapters) -> None:
-    """HACS edition: keep only the Settings sections that apply (in place). No-op in the Docker edition."""
+    """Keep only the Settings sections that apply (in place): the HACS edition drops what Home Assistant does,
+    Haven NUT keeps only UPS monitoring, history (and the clock in Docker). No-op for Haven in Docker."""
+    if NUT:
+        keep = (set(adapters) & NUT_ADAPTER_MODULES) | set(NUT_CORE_SECTIONS[EDITION])
+        schema[:] = sorted((s for s in schema if s["id"] in keep), key=lambda s: s["id"] != "nut")   # NUT first
+        for s in schema:
+            if s["id"] == "nut":
+                s["label"] = "UPS / NUT servers"
+            hidden = HACS_HIDDEN_FIELDS.get(s["id"]) if HACS else None
+            if hidden:
+                s["fields"] = [f for f in s["fields"] if f["key"] not in hidden]
+        return
     if not HACS:
         return
     keep = set(adapters) | set(HACS_CORE_SECTIONS)
@@ -72,6 +104,16 @@ def trim_settings(schema: list[dict], adapters) -> None:
                          "optional: choose it only if you run a Prometheus server.")
 
 
+# Haven NUT in Docker: what it doesn't serve (no high availability, no Ecowitt, no other integrations' sign-ins).
+NUT_BLOCKED_PATHS = ("/api/ha", "/api/ecowitt", "/ecowitt", "/api/settings/aqara", "/api/settings/ring",
+                     "/api/settings/hue", "/api/aqara", "/api/ring")
+
+
 def path_blocked(path: str) -> bool:
     """HACS bridge: is this Haven path one the HACS edition doesn't serve?"""
     return any(path == p or path.startswith(p + "/") for p in HACS_BLOCKED_PATHS)
+
+
+def nut_blocked(path: str) -> bool:
+    """Haven NUT in Docker: a path of a feature it doesn't have (answered 404)."""
+    return NUT and any(path == p or path.startswith(p + "/") for p in NUT_BLOCKED_PATHS)

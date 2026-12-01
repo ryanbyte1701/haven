@@ -15,7 +15,12 @@
   if (typeof sort.key !== "string") sort = { key: "room", dir: 1 };
   let unit = load("unit", "F");
   let token = load("token", "");
-  let appTitle = "Haven";
+  // Haven NUT (tools/nut): only the UPS page, Automations and Settings. The build marks index.html with
+  // data-product="nut", so the first paint is already right; /api/config confirms it.
+  let product = document.documentElement.dataset.product || "haven";
+  const NUT_PAGES = new Set(["power", "automations", "settings"]);
+  let appTitle = product === "nut" ? "Haven NUT" : "Haven";
+  if (product === "nut" && !NUT_PAGES.has(view)) view = "power";
   let timeCfg = { hour12: undefined, timeZone: undefined };
   const timeOpts = () => ({ ...(timeCfg.hour12 !== undefined ? { hour12: timeCfg.hour12 } : {}), ...(timeCfg.timeZone ? { timeZone: timeCfg.timeZone } : {}) });
   let layout = { rooms: [], order: {}, pinned: [], views: [] };

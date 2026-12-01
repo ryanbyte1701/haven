@@ -18,6 +18,7 @@
   document.dispatchEvent(new Event("haven:ready"));
 
   hydrateIcons();
+  nutLook();
   document.body.dataset.cardStyle = cardStyle;
   applyMode(load("mode", "auto"));
   function start() {
@@ -25,6 +26,7 @@
     fetch("/api/config", { headers: authHdr() }).then(r => r.json()).then(c => {
       if (c.ui?.title) { appTitle = c.ui.title; document.title = appTitle; }
       if (c.edition && c.edition !== edition) { edition = c.edition; applyNavPrefs(); }
+      if (c.product && c.product !== product) { product = c.product; nutLook(); if (product === "nut" && !NUT_PAGES.has(view)) go("power"); }
       const tf = c.time_format || c.time?.time_format, tz = c.timezone || c.time?.timezone;
       timeCfg = { hour12: tf === "12h" ? true : tf === "24h" ? false : undefined, timeZone: tz || undefined };
       try { new Intl.DateTimeFormat([], timeOpts()); } catch { timeCfg.timeZone = undefined; }   // ignore an invalid zone

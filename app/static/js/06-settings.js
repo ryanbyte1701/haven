@@ -231,6 +231,19 @@
     const issues = on.filter(s => ["bad", "warn"].includes(secStatus(s)[1])).length;
     const group = (title, note, rows) => rows ? `<section class="lgroup"><div class="lgroup-head"><h3>${title}</h3>${note ? `<small>${note}</small>` : ""}</div><div class="lcard">${rows}</div></section>` : "";
     const hist = settingsData.sections.find(s => s.id === "history"), demo = settingsData.sections.find(s => s.id === "demo");
+    if (product === "nut") {                  // Haven NUT: the UPS servers, how it looks and keeps history, the system
+      const nut = settingsData.sections.find(s => s.id === "nut"), t = settingsData.sections.find(s => s.id === "time");
+      const n = (nut?.values?.servers || []).filter(x => x?.host).length;
+      $("#rooms").innerHTML = `<div class="settings-wrap list">
+        ${group("UPS monitoring", "", nut ? row("nut", nut.icon, nut.label, nut.enabled ? (n ? `${n} server${n === 1 ? "" : "s"} · ${secStatus(nut)[0]}` : "No server yet") : "Off", nut.enabled ? (n ? secStatus(nut)[1] : "warn") : "off") : "")}
+        ${group("Dashboard", "", row("appearance", "palette", "Appearance", appearanceSummary()) + (t ? row("time", t.icon, t.label, ...secStatus(t)) : "") +
+          (hist ? row("history", hist.icon, hist.label, ...secStatus(hist)) : ""))}
+        ${group("System", "", row("diagnostics", "bug_report", "Diagnostics", "Anonymous tech dump for troubleshooting"))}
+        ${edition === "hacs" ? "" : group("Security", "", row("users", "manage_accounts", "Users & access", "Accounts, roles, viewing without signing in") +
+          row("account", "person", "Your account", `${me.user || "admin"} · Admin`))}
+      </div>`;
+      return;
+    }
     $("#rooms").innerHTML = `<div class="settings-wrap list">
       ${group("Your accounts", `${on.length} on${issues ? ` · ${issues} need${issues === 1 ? "s" : ""} attention` : ""}`, on.map(s => { const [t, tone] = secStatus(s); return row(s.id, s.icon, s.label, t, tone); }).join(""))}
       ${group("Add an account", "", off.map(s => row(s.id, s.icon, s.label, "Off", "off")).join(""))}
@@ -332,6 +345,7 @@
   const HA_TONE = { active: "good", standby: "info", starting: "info", fault: "bad", disabled: "off" };
   const haLabel = s => ({ active: "Active", standby: "Standby", starting: "Starting", fault: "Fault", disabled: "Off", stopping: "Stopping" }[s] || s || "Unknown");
   async function loadHa() {
+    if (product === "nut") return;                 // Haven NUT has no high availability
     try { const r = await fetch("/api/ha/status", { headers: authHdr() }); ha.data = r.ok ? await r.json() : null; } catch { ha.data = null; }
     haBanner();
     const card = $("#ha-card");
